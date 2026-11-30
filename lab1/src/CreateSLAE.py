@@ -1,22 +1,22 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.sparse import coo_matrix
+from scipy.sparse import coo_matrix, csr_matrix
 
 
-def a(x, y):
+def a(x: float | np.ndarray, y: float | np.ndarray) -> float | np.ndarray:
     return 1.0 + 0.35 * np.sin(2.0 * np.pi * x) * np.sin(2.0 * np.pi * y)
 
 
-def c(x, y):
+def c(x: float | np.ndarray, y: float | np.ndarray) -> np.ndarray:
     return np.zeros(np.broadcast(x, y).shape)
 
 
-def f(x, y):
+def f(x: float | np.ndarray, y: float | np.ndarray) -> float | np.ndarray:
     return 30.0 * np.exp(-((x - 0.5) ** 2 + (y - 0.5) ** 2) / (2.0 * 0.12**2))
 
 
-def g(x, y):
+def g(x: float | np.ndarray, y: float | np.ndarray) -> np.ndarray:
     return np.zeros(np.broadcast(x, y).shape)
 
 
@@ -26,24 +26,24 @@ class Grid:
     ny: int
 
     @property
-    def hx(self):
+    def hx(self) -> float:
         return 1.0 / (self.nx - 1)
 
     @property
-    def hy(self):
+    def hy(self) -> float:
         return 1.0 / (self.ny - 1)
 
     @property
-    def size(self):
+    def size(self) -> int:
         return (self.nx - 2) * (self.ny - 2)
 
-    def index(self, i, j):
+    def index(self, i: int, j: int) -> int:
         if not (1 <= i < self.nx - 1 and 1 <= j < self.ny - 1):
             raise ValueError("Incorrect inds")
         return (i - 1) + (j - 1) * (self.nx - 2)
 
 
-def GetSLAE(grid):
+def GetSLAE(grid: Grid) -> tuple[csr_matrix, np.ndarray]:
     x_nodes = np.linspace(0.0, 1.0, grid.nx)
     y_nodes = np.linspace(0.0, 1.0, grid.ny)
     x, y = np.meshgrid(x_nodes, y_nodes)
@@ -51,7 +51,9 @@ def GetSLAE(grid):
     x_weights = (a_values[:, :-1] + a_values[:, 1:]) / 2.0 / grid.hx**2
     y_weights = (a_values[:-1, :] + a_values[1:, :]) / 2.0 / grid.hy**2
 
-    rows, columns, coefficients = [], [], []
+    rows: list[int] = []
+    columns: list[int] = []
+    coefficients: list[float | np.ndarray] = []
     b = np.zeros(grid.size)
     for j in range(1, grid.ny - 1):
         for i in range(1, grid.nx - 1):
@@ -80,4 +82,3 @@ def GetSLAE(grid):
     shape = (grid.size, grid.size)
     matrix = coo_matrix((coefficients, (rows, columns)), shape=shape).tocsr()
     return matrix, b
-
