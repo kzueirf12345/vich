@@ -1,11 +1,3 @@
-"""Заготовка программы для лабораторной работы № 3.
-Два метода решения скалярного уравнения необходимо реализовать самостоятельно.
-
-Примеры запуска:
-    python starter_lab03.py --check-data
-    python starter_lab03.py --variant 1 --system-demo
-    python starter_lab03.py --variant 1 --output results_01
-"""
 from __future__ import annotations
 
 import argparse
@@ -18,46 +10,7 @@ import numpy as np
 from models import Model, load_models
 from diode_checks import check_scalar_model
 
-
-@dataclass
-class ScalarResult:
-    root: float
-    converged: bool
-    reason: str
-    iterations: int
-    function_calls: int
-    history: list[dict] = field(default_factory=list)
-
-
-def bisection(f, left, right, *, xtol, maxiter=80):
-    """TODO: implement bisection without calling a library root solver.
-
-    Return ScalarResult.  Each history row contains:
-      iteration, x, fx, bound
-    Here x is the midpoint of the CURRENT interval and bound is its half-width.
-    Handle an endpoint root, a non-bracketing interval, nonfinite values and
-    the iteration limit.  Count all evaluations of f in function_calls.
-    Success requires bound <= xtol (or an exactly zero computed residual).
-    """
-    raise NotImplementedError("Реализуйте функцию bisection по заданию.")
-
-
-def newton_scalar(f, df, x0, *, bracket, m1, M2, xtol,
-                  admissible, maxiter=60):
-    """TODO: implement full-step scalar Newton without a library solver.
-
-    Return ScalarResult.  Each history row contains:
-      iteration, x, fx, step, b_res, b_newton, e_asymptotic
-    Use np.nan when an estimate is not applicable.  b_res=abs(f(x))/m1 is
-    valid when x is inside bracket.  b_newton=M2*step**2/(2*m1) additionally
-    requires both endpoints of this FULL Newton step to be inside bracket.
-    e_asymptotic uses three iterates and is not a guaranteed bound.
-    Stop successfully when an applicable GUARANTEED bound <= xtol and the
-    point is admissible.  A small step alone is not a success criterion.
-    Reject nonfinite values, zero derivative and inadmissible trial points
-    with a clear diagnostic.  Do not silently turn this into bisection.
-    """
-    raise NotImplementedError("Реализуйте функцию newton_scalar по заданию.")
+from scalar_methods import ScalarResult, bisection, newton_scalar
 
 
 @dataclass
