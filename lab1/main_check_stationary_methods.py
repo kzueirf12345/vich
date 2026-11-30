@@ -1,7 +1,5 @@
 from functools import partial
 from pathlib import Path
-from statistics import median
-from time import perf_counter
 
 import matplotlib
 import numpy as np
@@ -15,7 +13,8 @@ from src.CreateSLAE import Grid, GetSLAE
 from src.gauss_seidel import gauss_seidel
 from src.jacobi import jacobi
 from src.sor import sor
-from src.test_system import GRID_SIZE, MAX_ITERATIONS, RESIDUAL_TOLERANCE, prepare_test_system
+from src.stationary_benchmark import benchmark_stationary
+from src.test_system import GRID_SIZE, RESIDUAL_TOLERANCE, prepare_test_system
 
 
 def compare_methods(
@@ -30,28 +29,15 @@ def compare_methods(
         ("Зейдель (njit)", partial(gauss_seidel, compiled=True)),
         (f"ПВР (ω={omega:g})", partial(sor, omega=omega)),
     )
-    parameters = {
-        "matrix": matrix,
-        "b": b,
-        "initial_solution": initial_solution,
-        "tolerance": RESIDUAL_TOLERANCE,
-        "max_iterations": MAX_ITERATIONS,
-    }
     histories: dict[str, list[float]] = {}
     for name, solve in methods:
-        solve(**parameters)
-        elapsed_times: list[float] = []
-        for _ in range(3):
-            start = perf_counter()
-            solution, residuals = solve(**parameters)
-            elapsed_times.append(perf_counter() - start)
-
+        solution, residuals, elapsed = benchmark_stationary(solve, matrix, b, initial_solution)
         histories[name] = residuals
         iterations = len(residuals) - 1
         residual = residuals[-1]
         converged = "да" if residual <= RESIDUAL_TOLERANCE else "нет"
         print(f"{name}: итерации {iterations}, умножения Ax {iterations + 1}, "
-              f"время {median(elapsed_times):.6f} с, невязка {residual:.8e}, "
+              f"время {elapsed:.6f} с, невязка {residual:.8e}, "
               f"порог достигнут: {converged}")
         if exact_solution is not None:
             error = np.linalg.norm(solution - exact_solution) / np.linalg.norm(exact_solution)
