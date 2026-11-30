@@ -1,5 +1,6 @@
 import numpy as np
 from scipy.sparse import csr_matrix
+from scipy.sparse.linalg import eigsh
 
 from .CreateSLAE import Grid, GetSLAE
 
@@ -21,3 +22,8 @@ def prepare_test_system() -> tuple[csr_matrix, np.ndarray, np.ndarray, np.ndarra
     initial_solution = np.zeros(size)
     return matrix, b, exact_solution, initial_solution
 
+
+def estimate_condition_number(matrix: csr_matrix) -> tuple[float, float, float]:
+    smallest = float(eigsh(matrix, k=1, which="SA", return_eigenvectors=False)[0])
+    largest = float(eigsh(matrix, k=1, which="LA", return_eigenvectors=False)[0])
+    return smallest, largest, largest / smallest

@@ -1,19 +1,12 @@
 import numpy as np
-from scipy.sparse import csr_matrix
-from scipy.sparse.linalg import eigsh
 
 from src.test_system import (
     GRID_SIZE,
     MAX_ITERATIONS,
     RESIDUAL_TOLERANCE,
+    estimate_condition_number,
     prepare_test_system,
 )
-
-
-def estimate_condition_number(matrix: csr_matrix) -> tuple[float, float, float]:
-    smallest = float(eigsh(matrix, k=1, which="SA", return_eigenvectors=False)[0])
-    largest = float(eigsh(matrix, k=1, which="LA", return_eigenvectors=False)[0])
-    return smallest, largest, largest / smallest
 
 
 def main() -> None:
