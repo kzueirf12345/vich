@@ -161,8 +161,10 @@ def check_data(models):
         counts[model.family] = counts.get(model.family, 0)+1
     assert len(models) == 32 and all(value == 8 for value in counts.values())
     print("Проверка данных завершена: 32 из 32 наборов корректны.")
+    families = {"actuator": "Приводы", "diode": "Диодные цепи",
+                "hydraulic": "Трубопроводы", "thermal": "Тепловые модели"}
     for family, count in counts.items():
-        print(f"  {family}: {count} из 8")
+        print(f"  {families[family]}: {count} из 8")
     print(f"Максимальное относительное расхождение матриц Якоби: {max_jacobian_error:.2e}")
     print("Численные решения вариантов не выводятся.")
 
@@ -337,12 +339,7 @@ def main():
         for name, result in system_runs(model).items():
             print(f"{RUN_NAMES[name]}: {result.iterations} шагов. {result.reason}.")
         return
-    try:
-        run_variant(model, args.output)
-    except NotImplementedError as error:
-        print(error)
-        print("Формат результата и диагностических записей указан в строках документации функций.")
-        raise SystemExit(2)
+    run_variant(model, args.output)
 
 
 if __name__ == "__main__":
