@@ -16,3 +16,17 @@ def check_scalar_model(model):
           f"разностная {numerical:.10g} А/В, относительное расхождение {error:.3g}.")
     assert model.scalar(left) < 0 < model.scalar(right)
     assert error <= 1e-5
+
+
+def check_jacobian(model, x):
+    numerical = np.empty((2, 2))
+    for j, h in enumerate(1e-6 * model.variable_scale):
+        delta = np.zeros(2)
+        delta[j] = h
+        numerical[:, j] = (model.F(x + delta) - model.F(x - delta)) / (2 * h)
+    exact = model.J(x)
+    error = np.linalg.norm(numerical - exact) / np.linalg.norm(exact)
+    print(f"Аналитическая матрица Якоби, А/В:\n{exact}")
+    print(f"Разностная матрица Якоби, А/В:\n{numerical}")
+    print(f"Относительное расхождение матриц: {error:.3g}.")
+    assert error <= 1e-5

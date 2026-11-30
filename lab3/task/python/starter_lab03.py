@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from models import Model, load_models
-from diode_checks import check_scalar_model
+from diode_checks import check_scalar_model, check_jacobian
 
 from scalar_methods import bisection, newton_scalar
 
@@ -175,6 +175,13 @@ def system_runs(model):
     }
 
 
+RUN_NAMES = {
+    "good_damped": "Основное приближение, α ≤ 1",
+    "bad_full": "Неблагоприятное приближение, α = 1",
+    "bad_damped": "Неблагоприятное приближение, α ≤ 1",
+}
+
+
 def system_table(model, runs, reference):
     rows = []
     for name, result in runs.items():
@@ -245,9 +252,8 @@ def make_plots(model, scalar_results, scalar_reference, runs, output):
             if points:
                 indices, values = zip(*points)
                 values = np.asarray(values)
-                ax.semilogy(indices, np.where(values > 0, values, np.nan), ".-", label={"good_damped": "Основное приближение, α ≤ 1",
-                    "bad_full": "Неблагоприятное приближение, α = 1",
-                    "bad_damped": "Неблагоприятное приближение, α ≤ 1"}[name])
+                style = "--" if name == "bad_damped" else ".-"
+                ax.semilogy(indices, np.where(values > 0, values, np.nan), style, label=RUN_NAMES[name])
     axes[0].set_ylabel("Норма нормированной невязки")
     axes[1].set_ylabel("Норма полной нормированной поправки")
     for ax in axes:
@@ -297,13 +303,16 @@ def run_variant(model, output):
     scalar_results, reference_scalar = solve_scalar(model, output)
     runs = system_runs(model)
     reference_system = model.reference()
+    if model.family == "diode":
+        check_jacobian(model, reference_system)
     write_rows(output/"table2_system.csv", system_table(model, runs, reference_system))
     for name, result in runs.items():
         write_rows(output/f"history_{name}.csv", result.history)
     make_plots(model, scalar_results, reference_scalar, runs, output)
     print(f"Вариант {model.variant}: две таблицы и три рисунка сохранены в {output}.")
     for name, result in runs.items():
-        print(name, "критерии остановки выполнены" if result.converged else "критерии остановки не выполнены", result.reason)
+        print(f"{RUN_NAMES[name]}: {result.iterations} шагов, "
+              f"{result.function_calls} вызовов. {result.reason}.")
     print("Физические величины при основном начальном приближении:")
     for name, value in model.physical(runs["good_damped"].x).items():
         print(f"  {name}: {value:.10g}")
@@ -323,7 +332,7 @@ def main():
     model = models[args.variant]
     if args.system_demo:
         for name, result in system_runs(model).items():
-            print(name, result.converged, result.iterations, result.reason)
+            print(f"{RUN_NAMES[name]}: {result.iterations} шагов. {result.reason}.")
         return
     try:
         run_variant(model, args.output)
