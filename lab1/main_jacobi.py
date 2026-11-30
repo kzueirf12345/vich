@@ -1,5 +1,3 @@
-import csv
-from pathlib import Path
 from time import perf_counter
 
 import numpy as np
@@ -33,17 +31,6 @@ def run_jacobi(
     return solution, residuals
 
 
-def save_residuals(histories: dict[str, list[float]], path: Path) -> None:
-    with path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
-        writer.writerow(["system", "iteration", "relative_residual"])
-        for system, residuals in histories.items():
-            writer.writerows(
-                (system, iteration, residual)
-                for iteration, residual in enumerate(residuals)
-            )
-
-
 def main() -> None:
     matrix, b, exact_solution, initial_solution = prepare_test_system()
     solution, residuals = run_jacobi(f"Тестовая система, N={GRID_SIZE}", matrix, b, initial_solution)
@@ -54,7 +41,7 @@ def main() -> None:
     for size in (32, 64):
         grid = Grid(size, size)
         matrix, b = GetSLAE(grid)
-        _, residuals = run_jacobi(f"H1, N={size}", matrix, b, np.zeros(grid.size))
+        run_jacobi(f"H1, N={size}", matrix, b, np.zeros(grid.size))
 
 
 if __name__ == "__main__":
