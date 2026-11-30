@@ -10,7 +10,7 @@ import numpy as np
 from models import Model, load_models
 from diode_checks import check_scalar_model
 
-from scalar_methods import ScalarResult, bisection, newton_scalar
+from scalar_methods import bisection, newton_scalar
 
 
 @dataclass
@@ -256,10 +256,7 @@ def make_plots(model, scalar_results, scalar_reference, runs, output):
     plt.close(fig)
 
 
-def run_variant(model, output):
-    output.mkdir(parents=True, exist_ok=True)
-    if model.family == "diode":
-        check_scalar_model(model)
+def solve_scalar(model, output):
     m1, M2 = model.derivative_bounds
     left, right = model.bracket
     scalar_results = {
@@ -283,7 +280,21 @@ def run_variant(model, output):
                                 converged=result.converged, reason=result.reason))
         write_rows(output/f"history_{name}.csv", result.history)
     write_rows(output/"table1_scalar.csv", scalar_rows)
+    print(f"Контрольный корень по Бренту: {reference_scalar:.12g}")
+    for row in scalar_rows:
+        method = "Дихотомия" if row["method"] == "bisection" else "Метод Ньютона"
+        print(f"{method}: {row['root']:.12g}; расхождение {row['error_to_reference']:.3g}; "
+              f"шагов {row['iterations']}; вызовов {row['function_calls']}; {row['reason']}.")
+        if not row["converged"] or row["error_to_reference"] > model.scalar_tolerance:
+            raise RuntimeError(f"{method}: точность не подтверждена.")
+    return scalar_results, reference_scalar
 
+
+def run_variant(model, output):
+    output.mkdir(parents=True, exist_ok=True)
+    if model.family == "diode":
+        check_scalar_model(model)
+    scalar_results, reference_scalar = solve_scalar(model, output)
     runs = system_runs(model)
     reference_system = model.reference()
     write_rows(output/"table2_system.csv", system_table(model, runs, reference_system))
