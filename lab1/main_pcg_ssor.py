@@ -1,12 +1,10 @@
 from functools import partial
-from statistics import median
-from time import perf_counter
 
 import numpy as np
 from scipy.sparse import csr_matrix
 
 from src.CreateSLAE import Grid, GetSLAE
-from src.cg import cg
+from src.cg_benchmark import benchmark_cg
 from src.pcg import pcg
 from src.preconditioners import diagonal_preconditioner, ssor_preconditioner
 from src.test_system import GRID_SIZE, MAX_ITERATIONS, RESIDUAL_TOLERANCE, prepare_test_system
@@ -51,32 +49,13 @@ def compare_methods(
     print(f"Память CSR: {memory_bytes} байт")
 
     for name, prepare in methods:
-        setup_times: list[float] = []
-        solve_times: list[float] = []
-        for attempt in range(4):
-            start = perf_counter()
-            preconditioner = prepare(matrix) if prepare is not None else None
-            setup_time = perf_counter() - start if preconditioner is not None else 0.0
-
-            start = perf_counter()
-            if preconditioner is None:
-                solution, residuals = cg(
-                    matrix, b, initial_solution, RESIDUAL_TOLERANCE, MAX_ITERATIONS
-                )
-            else:
-                solution, residuals = pcg(
-                    matrix, b, initial_solution, preconditioner,
-                    RESIDUAL_TOLERANCE, MAX_ITERATIONS
-                )
-            solve_time = perf_counter() - start
-            if attempt > 0:
-                setup_times.append(setup_time)
-                solve_times.append(solve_time)
-
+        solution, residuals, setup_time, iteration_time = benchmark_cg(
+            matrix, b, initial_solution, prepare
+        )
         iterations = len(residuals) - 1
         converged = "да" if residuals[-1] <= RESIDUAL_TOLERANCE else "нет"
         print(f"{name}: итерации {iterations}, умножения на A {1 + 2 * iterations}")
-        print(f"  Подготовка {median(setup_times):.8f} с, решение {median(solve_times):.6f} с")
+        print(f"  Подготовка {setup_time:.8f} с, решение {iteration_time:.6f} с")
         print(f"  Конечная невязка {residuals[-1]:.8e}, порог достигнут: {converged}")
         if exact_solution is not None:
             error = np.linalg.norm(solution - exact_solution) / np.linalg.norm(exact_solution)
