@@ -1,5 +1,7 @@
 import matplotlib.pyplot as plt
+import numpy as np
 
+from task.models import model_values
 from .data import LAB, VARIANT
 
 
@@ -29,3 +31,22 @@ def profiles(results):
         ax.legend()
     axes[-1].set_xlabel(r"Энергия насыщения $E_s$, МэВ")
     save(fig, "profiles.pdf")
+
+
+def calibration(energy, signal, sigma, results):
+    fig, ax = measurements(energy, signal, sigma)
+    curve_energy = np.linspace(energy.min(), energy.max(), 400)
+    for (name, (grid, _, index, beta)), style in zip(results.items(), ["-", "--"]):
+        curve = model_values(curve_energy, grid[index], beta, VARIANT)
+        ax.plot(curve_energy, curve, style, label=name + " МНК")
+    ax.legend()
+    save(fig, "calibration.pdf")
+
+
+def residuals(energy, z):
+    fig, ax = plt.subplots(layout="constrained")
+    ax.axhline(0, color="0.5")
+    ax.plot(energy, z, "o", markersize=4, label="Взвешенный МНК")
+    ax.set(xlabel=VARIANT.x_label, ylabel=r"$z_i = r_i/\sigma_i$, безразм.")
+    ax.legend()
+    save(fig, "residuals.pdf")

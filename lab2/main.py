@@ -3,7 +3,7 @@ import numpy as np
 from src.data import VARIANT, load_data
 from src.least_squares import linear_system, solve_linear
 from src.metrics import metrics, orthogonality
-from src.plots import measurements, profiles, save
+from src.plots import calibration, profiles, residuals
 from src.profile import grid_search
 from task.models import design_matrix
 
@@ -38,9 +38,8 @@ def main():
     error, relative = orthogonality(matrix / sigma[:, None], z, signal / sigma, beta)
     print(f"\nВзвешенный МНК: ||Awᵀ rw||₂ = {error:.3e}, η = {relative:.3e}")
     profiles(results)
-    fig, ax = measurements(energy, signal, sigma)
-    ax.legend()
-    save(fig, "calibration.pdf")
+    calibration(energy, signal, sigma, results)
+    residuals(energy, z)
 
 
 if __name__ == "__main__":
