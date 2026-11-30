@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from models import Model, load_models
-from diode_checks import check_scalar_model, check_jacobian
+from diode_checks import check_scalar_model, check_jacobian, check_currents
 
 from scalar_methods import bisection, newton_scalar
 
@@ -313,9 +313,12 @@ def run_variant(model, output):
     for name, result in runs.items():
         print(f"{RUN_NAMES[name]}: {result.iterations} шагов, "
               f"{result.function_calls} вызовов. {result.reason}.")
-    print("Физические величины при основном начальном приближении:")
-    for name, value in model.physical(runs["good_damped"].x).items():
-        print(f"  {name}: {value:.10g}")
+    if model.family == "diode":
+        check_currents(model, runs["good_damped"], reference_system)
+    else:
+        print("Физические величины при основном начальном приближении:")
+        for name, value in model.physical(runs["good_damped"].x).items():
+            print(f"  {name}: {value:.10g}")
 
 
 def main():

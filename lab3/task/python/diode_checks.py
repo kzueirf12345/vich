@@ -30,3 +30,23 @@ def check_jacobian(model, x):
     print(f"Разностная матрица Якоби, А/В:\n{numerical}")
     print(f"Относительное расхождение матриц: {error:.3g}.")
     assert error <= 1e-5
+
+
+def check_currents(model, result, reference):
+    p = model.p
+    voltage = result.x
+    error = np.max(abs(voltage - reference) / model.variable_scale)
+    print(f"Контрольное решение системы: {reference[0]:.12f}, {reference[1]:.12f} В; "
+          f"нормированная невязка {np.max(abs(model.scaled_F(reference))):.3g}.")
+    print(f"Нормированное расхождение основного решения: {error:.3g}.")
+    assert result.converged and model.admissible(voltage) and error <= 1e-7
+    currents = model.physical(voltage)
+    supply = (p["U_V"] - voltage) / [p["R1_Ohm"], p["R2_Ohm"]]
+    diodes = np.array([currents["I1_A"], currents["I2_A"]])
+    coupling = currents["Ic_A"]
+    balance = diodes + np.array([coupling, -coupling]) - supply
+    print(f"Токи от источника: {supply[0]:.12g}, {supply[1]:.12g} А.")
+    print(f"Токи диодов: {diodes[0]:.12g}, {diodes[1]:.12g} А.")
+    print(f"Ток от первого узла ко второму: {coupling:.12g} А.")
+    print(f"Балансы токов узлов: {balance[0]:.3g}, {balance[1]:.3g} А.")
+    assert np.max(abs(balance) / model.residual_scale) <= 1e-10
