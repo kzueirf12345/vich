@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from models import Model, load_models
+from diode_checks import check_scalar_model
 
 
 @dataclass
@@ -237,7 +238,7 @@ def system_table(model, runs, reference):
     return rows
 
 
-def make_plots(model, scalar_results, scalar_reference, runs, output):
+def plot_localization(model, scalar_reference, output):
     import matplotlib.pyplot as plt
 
     left, right = model.bracket
@@ -258,6 +259,11 @@ def make_plots(model, scalar_results, scalar_reference, runs, output):
     fig.savefig(output/"figure1_localization.png", dpi=180)
     plt.close(fig)
 
+
+def make_plots(model, scalar_results, scalar_reference, runs, output):
+    import matplotlib.pyplot as plt
+
+    plot_localization(model, scalar_reference, output)
     fig, ax = plt.subplots(figsize=(6.4, 4.0), constrained_layout=True)
     for name, result in scalar_results.items():
         iterations = [row["iteration"] for row in result.history]
@@ -299,6 +305,8 @@ def make_plots(model, scalar_results, scalar_reference, runs, output):
 
 def run_variant(model, output):
     output.mkdir(parents=True, exist_ok=True)
+    if model.family == "diode":
+        check_scalar_model(model)
     m1, M2 = model.derivative_bounds
     left, right = model.bracket
     scalar_results = {
