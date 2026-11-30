@@ -1,8 +1,7 @@
-"""Шаблон лабораторной работы 4.
+"""Лабораторная работа 4.
 
-Заполните только step_euler и step_rk4, затем объясните полученные результаты.
 Проверка данных: python starter_lab04.py --check-data
-Работа с вариантом: python starter_lab04.py --variant 1
+Работа с вариантом: python starter_lab04.py --variant 12
 """
 from __future__ import annotations
 
@@ -15,26 +14,20 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from models import (adaptive_run, build_model, check_data, physical_diagnostic,
+from models import (FAMILY_NAMES, adaptive_run, build_model, check_data, physical_diagnostic,
                     scaled_error, stiff_test)
 
 
 def step_euler(fun, t, y, h):
-    """Один шаг явного метода Эйлера. y — одномерный NumPy-массив.
-
-    TODO: вернуть новое приближение по формуле раздела 2.
-    Не изменять входной массив y на месте.
-    """
-    raise NotImplementedError("Реализуйте step_euler по расчётной формуле")
+    return y + h * fun(t, y)
 
 
 def step_rk4(fun, t, y, h):
-    """Один шаг классического метода Рунге—Кутты четвёртого порядка.
-
-    TODO: вычислить четыре векторные стадии и новое приближение.
-    Времена стадий: t, t+h/2, t+h/2, t+h. Не изменять y на месте.
-    """
-    raise NotImplementedError("Реализуйте step_rk4 по четырём стадиям")
+    k1 = fun(t, y)
+    k2 = fun(t + h / 2, y + h * k1 / 2)
+    k3 = fun(t + h / 2, y + h * k2 / 2)
+    k4 = fun(t + h, y + h * k3)
+    return y + h * (k1 + 2 * k2 + 2 * k3 + k4) / 6
 
 
 def integrate_fixed(step, fun, y0, final_time, n_steps):
@@ -93,8 +86,10 @@ def convergence_study(model, linear_test=False):
         for row in records[-3:]:
             row["p_observed"] = p_observed
         curves[name] = sampled[-1]
-        print(f"{name}: p={p_observed:.4f}, E_fine={records[-1]['error']:.3e}, "
-              f"Runge_fine={records[-1]['runge_estimate']:.3e}")
+        label = "Метод Эйлера" if name == "Euler" else "RK4"
+        print(f"{label}: порядок {p_observed:.4f}; на мелкой сетке "
+              f"погрешность {records[-1]['error']:.3e}, "
+              f"оценка Рунге {records[-1]['runge_estimate']:.3e}")
     return grid, exact, curves, records
 
 
@@ -182,7 +177,7 @@ def run_variant(number, output):
     check_one_step()
     model = build_model(number)
     output.mkdir(parents=True, exist_ok=True)
-    print(f"Вариант {number}, модель {model.family}, N0={model.base_steps}, "
+    print(f"Вариант {number}, модель: {FAMILY_NAMES[model.family]}, N0={model.base_steps}, "
           f"T={model.final_time:.8g} с")
     if model.linear_fun is not None:
         print("Линейный проверочный маятник:")
@@ -208,8 +203,8 @@ def run_variant(number, output):
         adaptive_records.append({"method": "RK45", "rtol": rtol,
                                  "n_steps": len(sol.t) - 1, "nfev": sol.nfev,
                                  "njev": sol.njev, "nlu": sol.nlu, "error": error})
-        print(f"RK45 rtol={rtol:g}: error={error:.3e}, "
-              f"steps={len(sol.t)-1}, nfev={sol.nfev}")
+        print(f"RK45 при относительном допуске {rtol:g}: погрешность {error:.3e}, "
+              f"принято шагов {len(sol.t)-1}, вычислений правой части {sol.nfev}")
     write_rows(output / "adaptive.csv", adaptive_records)
     physics = []
     for name, values in (("reference", exact), *curves.items()):
@@ -245,10 +240,7 @@ def main():
         check_data()
     elif args.variant is not None:
         output = args.output or Path("results") / f"variant_{args.variant:02d}"
-        try:
-            run_variant(args.variant, output)
-        except NotImplementedError as error:
-            parser.exit(2, f"{error}. Затем повторите запуск с --variant.\n")
+        run_variant(args.variant, output)
     else:
         parser.error("Укажите --check-data или --variant N")
 
