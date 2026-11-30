@@ -2,8 +2,10 @@ import numpy as np
 
 from src.data import VARIANT, load_data
 from src.least_squares import linear_system, solve_linear
+from src.metrics import metrics, orthogonality
 from src.plots import measurements, profiles, save
 from src.profile import grid_search
+from task.models import design_matrix
 
 
 def main():
@@ -22,9 +24,19 @@ def main():
               f"ранг = {np.linalg.matrix_rank(matrix)}, "
               f"норма остатка = {np.linalg.norm(target - matrix @ beta):.6f}")
         results[name] = grid_search(energy, signal, sigma, VARIANT, weighted)
+    print("\nМетод           Es          b           g       RMSE     WRMSE        Φmin")
     for name, (grid, values, index, beta) in results.items():
-        print(f"{name}: Es = {grid[index]:.4f}, Φmin = {values[index]:.6f}, "
-              f"b = {beta[0]:.6f}, g = {beta[1]:.6f}")
+        theta = grid[index]
+        matrix = design_matrix(energy, theta, VARIANT)
+        residual = signal - matrix @ beta
+        rmse, wrmse = metrics(residual, sigma)
+        print(f"{name:12} {theta:.4f}  {beta[0]:9.6f}  {beta[1]:10.6f}  "
+              f"{rmse:.5f}  {wrmse:.5f}  {values[index]:10.5f}")
+    grid, _, index, beta = results["Взвешенный"]
+    matrix = design_matrix(energy, grid[index], VARIANT)
+    z = (signal - matrix @ beta) / sigma
+    error, relative = orthogonality(matrix / sigma[:, None], z, signal / sigma, beta)
+    print(f"\nВзвешенный МНК: ||Awᵀ rw||₂ = {error:.3e}, η = {relative:.3e}")
     profiles(results)
     fig, ax = measurements(energy, signal, sigma)
     ax.legend()
