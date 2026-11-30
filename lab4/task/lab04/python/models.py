@@ -14,6 +14,8 @@ import numpy as np
 from scipy.integrate import solve_ivp
 
 G_ACCEL = 9.81
+FAMILY_NAMES = {"thermal": "теплообмен", "pendulum": "маятник",
+                "reaction": "реакция", "fall": "падение"}
 DATA_PATH = Path(__file__).with_name("variants.csv")
 
 
@@ -153,7 +155,7 @@ def build_model(number, records=None):
         return Model(number, family, p, lambda t, y: matrix @ y,
                      lambda t, y: matrix, np.array([delta, 0.0]),
                      np.array([delta, delta]), final, base, reference,
-                     ("T1 - Ta, K", "T2 - Ta, K"),
+                     ("T₁ − Tₐ, К", "T₂ − Tₐ, К"),
                      info={"eigenvalues": [slow, fast], "euler_h_bound": 2 / abs(fast)})
 
     if family == "reaction":
@@ -310,8 +312,8 @@ def check_data():
                      "N0": model.base_steps, "error": error,
                      "reference_gap": model.reference_gap,
                      "physical_violation": violation, "event_error": event_error})
-        print(f"{number:2d} {model.family:8s}: N0={model.base_steps:4d}, "
-              f"error={error:.3e}, physical={violation:.3e}")
+        print(f"{number:2d} {FAMILY_NAMES[model.family]}: N0={model.base_steps}, "
+              f"погрешность={error:.3e}, нарушение ограничений={violation:.3e}")
     stiff_test()
     print("Проверены все 32 варианта и общий тест жёсткости. Собственные методы не вызывались.")
     return rows
